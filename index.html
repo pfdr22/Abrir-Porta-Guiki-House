@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <title>Abrir Porta Remotamente</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -12,34 +12,15 @@
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      height: 100vh;
+      min-height: 100vh;
       margin: 0;
       padding: 10px;
       box-sizing: border-box;
     }
-    .header {
-      margin-bottom: 40px;
-      text-align: center;
-      padding: 0 15px;
-    }
-    .header h1 {
-      margin: 0;
-      font-size: 3em;
-      color: #007bff;
-      line-height: 1.1;
-    }
-    .header h2 {
-      margin: 10px 0 0 0;
-      font-size: 1.8em;
-      color: #333;
-      line-height: 1.2;
-    }
-    .header h3 {
-      margin: 10px 0 0 0;
-      font-size: 1.5em;
-      color: #007bff;
-      line-height: 1.2;
-    }
+    .header { margin-bottom: 40px; text-align: center; padding: 0 15px; }
+    .header h1 { margin: 0; font-size: 3em; color: #007bff; line-height: 1.1; }
+    .header h2 { margin: 10px 0 0 0; font-size: 1.8em; color: #333; line-height: 1.2; }
+    .header h3 { margin: 10px 0 0 0; font-size: 1.5em; color: #007bff; line-height: 1.2; }
     button {
       background: #007bff;
       color: #fff;
@@ -50,43 +31,18 @@
       cursor: pointer;
       max-width: 90vw;
       width: 400px;
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-      user-select: none;
-      transition: background-color 0.3s ease;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
     }
-    button:active {
-      background: #0056b3;
-    }
-    button:disabled {
-      background: #7fb8f5;
-    }
-    #status {
-      margin-top: 30px;
-      font-size: 1.8em;
-      min-height: 28px;
-      color: #444;
-      text-align: center;
-      padding: 0 10px;
-      word-break: break-word;
-    }
+    button:active { background: #0056b3; }
+    button:disabled { background: #7fb8f5; }
+    #statusEl { margin-top: 30px; font-size: 1.6em; min-height: 28px; color: #444; text-align: center; padding: 0 10px; word-break: break-word; }
+    #versao { margin-top: 20px; font-size: 0.8em; color: #999; }
     @media (max-width: 500px) {
-      .header h1 {
-        font-size: 2.5em;
-      }
-      .header h2 {
-        font-size: 1.5em;
-      }
-      .header h3 {
-        font-size: 1.3em;
-      }
-      button {
-        width: 90vw;
-        padding: 20px;
-        font-size: 2em;
-      }
-      #status {
-        font-size: 1.2em;
-      }
+      .header h1 { font-size: 2.5em; }
+      .header h2 { font-size: 1.5em; }
+      .header h3 { font-size: 1.3em; }
+      button { width: 90vw; padding: 20px; font-size: 2em; }
+      #statusEl { font-size: 1.2em; }
     }
   </style>
 </head>
@@ -96,73 +52,79 @@
     <h2>CARREGAR PARA ABRIR A PORTA / PRESS TO OPEN THE DOOR</h2>
     <h3>BEM-VINDO! WELCOME!</h3>
   </div>
-  <button id="openDoorBtn">OPEN</button>
-  <div id="status"></div>
+  <button id="openDoorBtn" type="button">OPEN</button>
+  <div id="statusEl"></div>
+  <div id="versao">v4</div>
 
-  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
-  <script type="text/javascript">
-    emailjs.init('cfAZSDadyDL49kPAN');
-  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
 
   <script>
-    const deviceID = "b8d61a85e99c";
-    const apiKey = "MWRmODRmdWlk75D89DC74CDC87FCA20FF149C62FD17775728D5C77EA25E8AEE4CD373752A41FC30E2F5D82734679";
-    const relayNum = 0;
-    const apiUrl = "https://shelly-85-eu.shelly.cloud/device/relay/control";
-    const status = document.getElementById("status");
-    const btn = document.getElementById("openDoorBtn");
+    window.onerror = function (msg) {
+      var el = document.getElementById("statusEl");
+      if (el) el.textContent = "Erro no script: " + msg;
+    };
 
-    async function enviar(turn) {
-      const r = await fetch(apiUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: `id=${deviceID}&auth_key=${apiKey}&channel=${relayNum}&turn=${turn}`
-      });
-      return await r.json();
-    }
+    document.addEventListener("DOMContentLoaded", function () {
+      var deviceID = "b8d61a85e99c";
+      var apiKey = "MWRmODRmdWlk75D89DC74CDC87FCA20FF149C62FD17775728D5C77EA25E8AEE4CD373752A41FC30E2F5D82734679";
+      var relayNum = 0;
+      var apiUrl = "https://shelly-85-eu.shelly.cloud/device/relay/control";
+      var statusEl = document.getElementById("statusEl");
+      var btn = document.getElementById("openDoorBtn");
 
-    function enviarEmail() {
-      try {
-        const agora = new Date().toLocaleString();
-        emailjs
-          .send("service_guikihouse35", "template_ikzno79", {
-            name: "Sistema Guiki House",
-            time: agora,
-            timestamp: agora,
-            nome_da_variavel: "Abertura remota"
+      if (typeof emailjs !== "undefined") {
+        emailjs.init("cfAZSDadyDL49kPAN");
+      }
+
+      function enviar(turn) {
+        return fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: "id=" + deviceID + "&auth_key=" + apiKey + "&channel=" + relayNum + "&turn=" + turn
+        }).then(function (r) { return r.json(); });
+      }
+
+      function enviarEmail() {
+        if (typeof emailjs === "undefined") return;
+        var agora = new Date().toLocaleString();
+        emailjs.send("service_guikihouse35", "template_ikzno79", {
+          name: "Sistema Guiki House",
+          time: agora,
+          timestamp: agora,
+          nome_da_variavel: "Abertura remota"
+        }).catch(function (err) { console.error("Erro email:", err); });
+      }
+
+      btn.addEventListener("click", function () {
+        btn.disabled = true;
+        statusEl.textContent = "A enviar ON...";
+
+        enviar("on")
+          .then(function (on) {
+            if (!on.isok) {
+              statusEl.textContent = "ON falhou: " + JSON.stringify(on.errors || on);
+              throw new Error("stop");
+            }
+            enviarEmail();
+            statusEl.textContent = "ON enviado, a aguardar 2 segundos...";
+            return new Promise(function (res) { setTimeout(res, 2000); });
           })
-          .then(() => console.log("Email enviado com sucesso!"))
-          .catch((err) => console.error("Erro ao enviar email:", err));
-      } catch (e) {
-        console.error("Erro EmailJS:", e);
-      }
-    }
-
-    btn.addEventListener("click", async () => {
-      btn.disabled = true;
-      try {
-        status.textContent = "A enviar ON...";
-        const on = await enviar("on");
-        if (!on.isok) {
-          status.textContent = "ON falhou: " + JSON.stringify(on.errors || on);
-          return;
-        }
-
-        enviarEmail();
-
-        status.textContent = "ON enviado, a aguardar...";
-        await new Promise((r) => setTimeout(r, 2000));
-
-        status.textContent = "A enviar OFF...";
-        const off = await enviar("off");
-        status.textContent = off.isok
-          ? "Porta acionada com sucesso!"
-          : "OFF falhou: " + JSON.stringify(off.errors || off);
-      } catch (e) {
-        status.textContent = "Erro de rede: " + e.message;
-      } finally {
-        setTimeout(() => { btn.disabled = false; }, 1500);
-      }
+          .then(function () {
+            statusEl.textContent = "A enviar OFF...";
+            return enviar("off");
+          })
+          .then(function (off) {
+            statusEl.textContent = off.isok
+              ? "Porta acionada com sucesso!"
+              : "OFF falhou: " + JSON.stringify(off.errors || off);
+          })
+          .catch(function (e) {
+            if (e.message !== "stop") statusEl.textContent = "Erro de rede: " + e.message;
+          })
+          .then(function () {
+            setTimeout(function () { btn.disabled = false; }, 1500);
+          });
+      });
     });
   </script>
 </body>
