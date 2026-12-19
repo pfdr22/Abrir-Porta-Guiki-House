@@ -57,6 +57,9 @@
     button:active {
       background: #0056b3;
     }
+    button:disabled {
+      background: #7fb8f5;
+    }
     #status {
       margin-top: 30px;
       font-size: 1.8em;
@@ -64,6 +67,7 @@
       color: #444;
       text-align: center;
       padding: 0 10px;
+      word-break: break-word;
     }
     @media (max-width: 500px) {
       .header h1 {
@@ -81,7 +85,7 @@
         font-size: 2em;
       }
       #status {
-        font-size: 1.4em;
+        font-size: 1.2em;
       }
     }
   </style>
@@ -95,73 +99,64 @@
   <button id="openDoorBtn">OPEN</button>
   <div id="status"></div>
 
-  <!-- Nova versão do SDK EmailJS -->
   <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
   <script type="text/javascript">
-    emailjs.init('cfAZSDadyDL49kPAN'); // Public Key EmailJS
+    emailjs.init('cfAZSDadyDL49kPAN');
   </script>
 
   <script>
     const deviceID = "b8d61a85e99c";
-    const apiKey = "MWRmODRmdWlk75D89DC74CDC87FCA20FF149C62FD17775728D5C6C047BB3A1FB3C6AFF78DCA6EE6DF217032E08F1";
+    const apiKey = "MWRmODRmdWlk75D89DC74CDC87FCA20FF149C62FD17775728D5C77EA25E8AEE4CD373752A41FC30E2F5D82734679";
     const relayNum = 0;
     const apiUrl = "https://shelly-85-eu.shelly.cloud/device/relay/control";
     const status = document.getElementById("status");
+    const btn = document.getElementById("openDoorBtn");
 
-    document.getElementById("openDoorBtn").addEventListener("click", () => {
-      status.textContent = "A iniciar o comando de abertura...";
-
-      // Define as variáveis do template para enviar o email
-      const templateParams = {
-        name: "Sistema Guiki House",
-        time: new Date().toLocaleString(),
-        timestamp: new Date().toLocaleString(),
-        nome_da_variavel: "Abertura remota"
-      };
-
-      // Envia o email com EmailJS
-      emailjs
-        .send("service_guikihouse35", "template_ikzno79", templateParams)
-        .then(() => {
-          console.log("%cEmail enviado com sucesso!", "color: green");
-        })
-        .catch((err) => {
-          console.error("%cErro ao enviar email:", "color: red", err);
-        });
-
-      // Aciona o Shelly para abrir a porta
-      fetch(apiUrl, {
+    async function enviar(turn) {
+      const r = await fetch(apiUrl, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: `id=${deviceID}&auth_key=${apiKey}&channel=${relayNum}&turn=on`
-      })
-        .then((response) => response.json())
-        .then(() => {
-          status.textContent = "Comando ON enviado, a aguardar 2 segundos...";
-          setTimeout(() => {
-            fetch(apiUrl, {
-              method: "POST",
-              headers: { "Content-Type": "application/x-www-form-urlencoded" },
-              body: `id=${deviceID}&auth_key=${apiKey}&channel=${relayNum}&turn=off`
-            })
-              .then((responseOff) => responseOff.json())
-              .then((dataOff) => {
-                if (dataOff && dataOff.isok) {
-                  status.textContent = "Porta acionada com sucesso!";
-                } else {
-                  status.textContent = "Falha ao desligar relé.";
-                }
-              })
-              .catch(() => {
-                status.textContent = "Erro na comunicação (OFF).";
-              });
-          }, 2000);
-        })
-        .catch(() => {
-          status.textContent = "Erro na comunicação (ON).";
-        });
-    });
-  </script>
-</body>
-</html>
+        body: `id=${deviceID}&auth_key=${apiKey}&channel=${relayNum}&turn=${turn}`
+      });
+      return await r.json();
+    }
 
+    function enviarEmail() {
+      try {
+        const agora = new Date().toLocaleString();
+        emailjs
+          .send("service_guikihouse35", "template_ikzno79", {
+            name: "Sistema Guiki House",
+            time: agora,
+            timestamp: agora,
+            nome_da_variavel: "Abertura remota"
+          })
+          .then(() => console.log("Email enviado com sucesso!"))
+          .catch((err) => console.error("Erro ao enviar email:", err));
+      } catch (e) {
+        console.error("Erro EmailJS:", e);
+      }
+    }
+
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try {
+        status.textContent = "A enviar ON...";
+        const on = await enviar("on");
+        if (!on.isok) {
+          status.textContent = "ON falhou: " + JSON.stringify(on.errors || on);
+          return;
+        }
+
+        enviarEmail();
+
+        status.textContent = "ON enviado, a aguardar...";
+        await new Promise((r) => setTimeout(r, 2000));
+
+        status.textContent = "A enviar OFF...";
+        const off = await enviar("off");
+        status.textContent = off.isok
+          ? "Porta acionada com sucesso!"
+          : "OFF falhou: " + JSON.stringify(off.errors || off);
+      } catch (e) {
+        status.textContent = "Erro de rede: " +
